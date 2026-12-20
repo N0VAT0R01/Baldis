@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111827">
+<title>КнАГУ: Последняя пара</title>
+<style>
+:root{--bg:#101722;--panel:#1b2735;--gold:#f2c66d;--ink:#f4f1e8}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;touch-action:none}
+#game{position:relative;width:100%;height:100%;background:#111;overflow:hidden}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#hud{position:absolute;inset:0;pointer-events:none}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pill{background:#101722d9;border:1px solid #ffffff24;border-radius:12px;padding:9px 12px;box-shadow:0 4px 16px #0005;font-size:13px}
+#objective{max-width:65%;line-height:1.35}
+#notebooks{font-weight:bold;color:var(--gold);white-space:nowrap}
+#status{position:absolute;top:68px;left:50%;transform:translateX(-50%);background:#101722e8;border:1px solid #ffffff25;border-radius:10px;padding:9px 14px;font-size:13px;text-align:center;max-width:88%;opacity:0;transition:opacity .2s}
+#crosshair{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);opacity:.7}
+#controls{position:absolute;inset:0;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:24px;width:132px;height:132px;border-radius:50%;background:#ffffff16;border:2px solid #ffffff38;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#f2c66d9c;border:2px solid #fff9;box-shadow:0 2px 12px #0008}
+.actions{position:absolute;right:18px;bottom:25px;display:flex;flex-direction:column;gap:11px;pointer-events:auto}
+.action{width:66px;height:66px;border-radius:50%;border:1px solid #ffffff65;background:#172536d9;color:white;font-size:12px;font-weight:bold;box-shadow:0 4px 12px #0008;touch-action:none}
+.action:active{background:#9c7139}
+#lookHint{position:absolute;right:14px;top:75px;font-size:11px;color:#ffffffa8;text-align:right;max-width:125px;line-height:1.4}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b111beF,#172333f2);padding:20px;z-index:5}
+.dialog{width:min(520px,100%);background:#1b2735;border:1px solid #ffffff2b;border-radius:20px;padding:25px;box-shadow:0 20px 70px #000a}
+h1{font-size:clamp(28px,6vw,48px);line-height:1;margin:0 0 10px;color:var(--gold);letter-spacing:-1px}
+.subtitle{color:#c7d0dc;margin:0 0 20px;line-height:1.5}
+.story{background:#101722;border-radius:12px;padding:14px;line-height:1.5;font-size:14px;color:#e3e7ed}
+.primary{border:0;border-radius:12px;background:var(--gold);color:#251b0c;font-weight:800;font-size:16px;padding:14px 20px;width:100%;margin-top:17px}
+.small{font-size:12px;color:#9daab9;line-height:1.5;margin-top:12px}
+#quiz{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0009;z-index:4;padding:18px}
+#quiz .dialog{max-width:390px}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.answer{padding:14px;border:1px solid #ffffff35;background:#25364a;color:white;border-radius:10px;font-size:18px}
+#toast{position:absolute;bottom:175px;left:50%;transform:translateX(-50%);background:#101722eF;padding:10px 15px;border-radius:12px;border:1px solid #ffffff30;font-size:13px;display:none;white-space:nowrap}
+@media(min-width:800px){#stick,.actions{opacity:.55}#lookHint{top:auto;bottom:15px;right:15px}#toast{bottom:25px}}
+@media(max-height:500px){#stick{width:105px;height:105px;bottom:10px;left:10px}#nub{left:28px;top:28px} .actions{bottom:10px;right:10px;gap:6px}.action{width:54px;height:54px}#lookHint{display:none}}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="view"></canvas>
+<div id="hud">
+ <div class="top"><div class="pill" id="objective">ЗАДАНИЕ<br>Найди 5 тетрадей и выберись из корпуса</div><div class="pill" id="notebooks">ТЕТРАДИ: 0 / 5</div></div>
+ <div id="status"></div><div id="crosshair"></div>
+ <div id="lookHint">Проводи пальцем по правой части экрана, чтобы осматриваться</div>
+ <div id="controls">
+  <div id="stick"><div id="nub"></div></div>
+  <div class="actions"><button class="action" id="use">ВЗЯТЬ<br>/ ДЕЙСТВИЕ</button><button class="action" id="run">БЕГ</button></div>
+ </div>
+ <div id="toast"></div>
+</div>
+<div id="quiz"><div class="dialog"><h1 style="font-size:28px">Контрольная!</h1><p id="question" class="subtitle"></p><div id="answers"></div></div></div>
+<div id="overlay"><div class="dialog">
+ <h1>КнАГУ:<br>Последняя пара</h1>
+ <p class="subtitle">Университет закрывается. Но ты ещё не сдал все задания…</p>
+ <div class="story">Найди пять забытых тетрадей в учебном корпусе. Каждая тетрадь содержит короткий вопрос. Будь внимателен: Инзарцев А.В. уже заметил, что кто-то ходит по этажу после занятий. Найди главный выход и не дай себя поймать.</div>
+ <button class="primary" id="start">НАЧАТЬ ИГРУ</button>
+ <div class="small">Телефон: левый джойстик — движение, правая часть экрана — обзор, кнопки — действие и бег.<br>Компьютер: WASD — движение, мышь / ← → — обзор, E — действие, Shift — бег.</div>
+</div></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,zbuf=[],running=false,dead=false,won=false,quizOpen=false,toastTimer=0;
+const map=[
+"#####################",
+"#.......#...........#",
+"#.###...#..#######..#",
+"#...#......#........#",
+"###.#.####.#.#####..#",
+"#...#....#.#.....#..#",
+"#.######.#.#####.#..#",
+"#........#.....#....#",
+"#.####.######..####.#",
+"#....#......#.......#",
+"####.##.##..#.#####..#",
+"#......#....#.....#..#",
+"#.####.#.########.#..#",
+"#....#.#........#.#..#",
+"#....#...####...#....#",
+"#.................E..#",
+"#####################"
+];
+const tile=(x,y)=>{let r=map[Math.floor(y)];return !r||r[Math.floor(x)]==='#'};
+const player={x:1.7,y:1.7,a:0.1,speed:2.55};
+const enemy={x:18.1,y:1.7,speed:1.05,alert:0};
+const notes=[{x:5.5,y:1.5},{x:11.5,y:3.5},{x:3.5,y:9.5},{x:15.5,y:11.5},{x:10.5,y:14.5}].map(n=>({...n,got:false}));
+const questions=[
+ {q:"Сколько будет 7 × 8?",a:["54","56","64","48"],c:1},
+ {q:"Как называется столица России?",a:["Москва","Казань","Санкт-Петербург","Минск"],c:0},
+ {q:"Сколько минут в одном часе?",a:[" อ 30","60","90","100"],c:1},
+ {q:"Какой язык чаще всего используют для разметки веб-страниц?",a:["Python","C++","HTML","SQL"],c:2},
+ {q:"Сколько будет 144 ÷ 12?",a:["10","11","12","14"],c:2}
+];
+let noteIndex=0,keys={},joy={x:0,y:0},lookTouch=null,last=0,mouseDown=false;
+function resize(){W=canvas.width=Math.floor(innerWidth*devicePixelRatio);H=canvas.height=Math.floor(innerHeight*devicePixelRatio)}
+addEventListener('resize',resize);resize();
+function norm(a){while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a}
+function canMove(x,y,r=.18){return !tile(x-r,y-r)&&!tile(x+r,y-r)&&!tile(x-r,y+r)&&!tile(x+r,y+r)}
+function moveEntity(e,dx,dy){if(canMove(e.x+dx,e.y))e.x+=dx;if(canMove(e.x,e.y+dy))e.y+=dy}
+function showToast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',1900)}
+function draw(){
+ const sky=ctx.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,'#1b2a3a');sky.addColorStop(1,'#697078');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.52);
+ const floor=ctx.createLinearGradient(0,H*.48,0,H);floor.addColorStop(0,'#55514b');floor.addColorStop(1,'#171a1d');ctx.fillStyle=floor;ctx.fillRect(0,H*.48,W,H*.52);
+ const fov=Math.PI/3,cols=Math.ceil(W/2),step=W/cols;
+ zbuf=new Array(cols);
+ for(let i=0;i<cols;i++){
+  const cam=(i/cols-.5),ang=player.a+Math.atan(cam*2*Math.tan(fov/2));
+  let d=0,hit=false,hx=0,hy=0;
+  while(d<24&&!hit){d+=.025;hx=player.x+Math.cos(ang)*d;hy=player.y+Math.sin(ang)*d;if(tile(hx,hy))hit=true}
+  const corrected=d*Math.cos(ang-player.a);zbuf[i]=corrected;
+  const wallH=Math.min(H*1.7,H/(corrected*.82));const y=(H-wallH)/2;
+  const side=(Math.abs((hx%1)-.5)>Math.abs((hy%1)-.5));
+  let shade=Math.max(35,205-corrected*15)*(side?.78:1);
+  const stripe=(Math.floor((side?hy:hx)*4)%2===0)?1:.88;
+  ctx.fillStyle=`rgb(${shade*stripe*.78},${shade*stripe*.82},${shade*stripe*.84})`;
+  ctx.fillRect(i*step,y,step+1,wallH);
+  ctx.fillStyle=`rgba(0,0,0,${Math.min(.6,corrected/22)})`;ctx.fillRect(i*step,y,step+1,wallH);
+  if(wallH>80){ctx.fillStyle='#ffffff12';ctx.fillRect(i*step,y+wallH*.18,step,2)}
+ }
+ drawSprites();
+ drawVignette();
+ if(running&&!quizOpen){drawMinimap()}
+}
+function sprite(x,y,type){
+ const dx=x-player.x,dy=y-player.y,dist=Math.hypot(dx,dy),angle=norm(Math.atan2(dy,dx)-player.a);
+ if(Math.abs(angle)>Math.PI/3+.3||dist<.15)return;
+ const sx=W/2+Math.tan(angle)/(Math.tan(Math.PI/6))*W/2;
+ const zi=Math.max(0,Math.min(zbuf.length-1,Math.floor(sx/(W/zbuf.length))));
+ if(dist>zbuf[zi]+.2)return;
+ const size=Math.min(H*1.2,H/(dist*.9)),base=H/2+size*.5;
+ if(type==='note'){
+  const w=size*.38,h=size*.48,x0=sx-w/2,y0=base-h;
+  ctx.fillStyle='#d9c28d';ctx.fillRect(x0,y0,w,h);ctx.fillStyle='#765b36';ctx.fillRect(x0+w*.17,y0+h*.22,w*.66,Math.max(2,h*.035));ctx.fillRect(x0+w*.17,y0+h*.38,w*.55,Math.max(2,h*.035));ctx.fillRect(x0+w*.17,y0+h*.54,w*.62,Math.max(2,h*.035));ctx.fillStyle='#9e3f36';ctx.fillRect(x0,y0,w*.1,h);
+ }else if(type==='enemy'){
+  const w=size*.52,h=size*.95,x0=sx-w/2,y0=base-h;
+  // Fictionalized low-poly lecturer character (not a portrait).
+  ctx.fillStyle='#26384a';ctx.fillRect(x0+w*.16,y0+h*.43,w*.68,h*.55);
+  ctx.fillStyle='#c9a27e';ctx.beginPath();ctx.arc(sx,y0+h*.25,w*.29,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#4a3428';ctx.fillRect(sx-w*.27,y0+h*.12,w*.54,h*.11);
+  ctx.fillStyle='#e7e1d5';ctx.fillRect(x0+w*.43,y0+h*.44,w*.14,h*.43);
+  ctx.fillStyle='#b84b42';ctx.beginPath();ctx.moveTo(sx,y0+h*.47);ctx.lineTo(sx-w*.055,y0+h*.68);ctx.lineTo(sx+w*.055,y0+h*.68);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#f0e9dd';ctx.fillRect(sx-w*.17,y0+h*.22,w*.1,h*.05);ctx.fillRect(sx+w*.07,y0+h*.22,w*.1,h*.05);
+  ctx.fillStyle='#171717';ctx.fillRect(sx-w*.12,y0+h*.23,w*.045,h*.05);ctx.fillRect(sx+w*.08,y0+h*.23,w*.045,h*.05);
+  ctx.fillStyle='#ddd';ctx.fillRect(x0+w*.24,y0+h*.62,w*.52,h*.08);\n  ctx.fillStyle='#f2c66d';ctx.fillRect(x0+w*.24,y0+h*.48,w*.52,h*.09);\n  ctx.fillStyle='#2a2115';ctx.font=`${Math.max(7,size*.055)}px Arial`;ctx.textAlign='center';ctx.fillText('ИНЗАРЦЕВ',sx,y0+h*.55);
+  const tag='ИНЗАРЦЕВ А.В.';
+  ctx.font=`bold ${Math.max(10,Math.floor(H*.018))}px Arial`;
+  const tw=ctx.measureText(tag).width+14;
+  ctx.fillStyle='#111827dd';ctx.fillRect(sx-tw/2,y0-24,tw,19);
+  ctx.fillStyle='#f2c66d';ctx.textAlign='center';ctx.fillText(tag,sx,y0-10);
+ }
+}
+function drawSprites(){
+ const all=notes.filter(n=>!n.got).map(n=>({...n,type:'note'}));all.push({...enemy,type:'enemy'});
+ all.sort((a,b)=>Math.hypot(b.x-player.x,b.y-player.y)-Math.hypot(a.x-player.x,a.y-player.y));
+ for(const s of all)sprite(s.x,s.y,s.type);
+}
+function drawVignette(){const g=ctx.createRadialGradient(W/2,H/2,H*.12,W/2,H/2,H*.72);g.addColorStop(0,'#0000');g.addColorStop(1,'#0009');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+function drawMinimap(){
+ const s=Math.min(7*devicePixelRatio, W/35),ox=W-22* s-12*devicePixelRatio,oy=H-17*s-12*devicePixelRatio;
+ ctx.save();ctx.globalAlpha=.78;ctx.fillStyle='#0b111b';ctx.fillRect(ox-5,oy-5,21*s+10,17*s+10);
+ for(let y=0;y<17;y++)for(let x=0;x<21;x++){ctx.fillStyle=tile(x+.5,y+.5)?'#69727d':'#26394a';ctx.fillRect(ox+x*s,oy+y*s,s-.5,s-.5)}
+ ctx.fillStyle='#f2c66d';for(const n of notes)if(!n.got)ctx.fillRect(ox+n.x*s-2,oy+n.y*s-2,4,4);
+ ctx.fillStyle='#d35d52';ctx.beginPath();ctx.arc(ox+enemy.x*s,oy+enemy.y*s,3,0,7);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ox+player.x*s,oy+player.y*s,3,0,7);ctx.fill();ctx.restore();
+}
+function update(dt){
+ if(!running||dead||won||quizOpen)return;
+ let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
+ let strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;
+ let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);
+ player.a+=turn*2.2*dt;
+ if(Math.abs(forward)>1||Math.abs(strafe)>1){const l=Math.hypot(forward,strafe);forward/=l;strafe/=l}
+ const sprint=keys.ShiftLeft||keys.ShiftRight||$('run').dataset.down==='1';
+ const sp=player.speed*(sprint?1.48:1);
+ const dx=(Math.cos(player.a)*forward-Math.sin(player.a)*strafe)*sp*dt;
+ const dy=(Math.sin(player.a)*forward+Math.cos(player.a)*strafe)*sp*dt;
+ moveEntity(player,dx,dy);
+ const dist=Math.hypot(enemy.x-player.x,enemy.y-player.y);
+ if(dist<7.5){enemy.alert=Math.min(1,enemy.alert+dt*.22);const a=Math.atan2(player.y-enemy.y,player.x-enemy.x);const es=(enemy.speed+enemy.alert*.75)*dt;moveEntity(enemy,Math.cos(a)*es,Math.sin(a)*es)}
+ else{enemy.alert=Math.max(0,enemy.alert-dt*.08);if(Math.random()<dt*.18){let a=Math.random()*6.28;moveEntity(enemy,Math.cos(a)*dt*.35,Math.sin(a)*dt*.35)}}
+ if(dist<.48){endGame(false)}
+ for(let i=0;i<notes.length;i++){const n=notes[i];if(!n.got&&Math.hypot(n.x-player.x,n.y-player.y)<.65){notes[i].near=true}}
+ if(notes.every(n=>n.got)&&Math.hypot(19-player.x,15-player.y)<.9){endGame(true)}
+}
+function endGame(win){running=false;dead=!win;won=win;$('overlay').style.display='flex';$('overlay').innerHTML=`<div class="dialog"><h1>${win?'Ты выбрался!':'Тебя поймали!'}</h1><p class="subtitle">${win?'Все тетради собраны. Последняя пара окончена.':'Инзарцев А. В. догнал тебя. Попробуй ещё раз — и не шуми в коридорах.'}</p><div class="story">Результат: ${notes.filter(n=>n.got).length} из 5 тетрадей.</div><button class="primary" id="restart">ИГРАТЬ ЕЩЁ</button></div>`;$('restart').onclick=()=>location.reload()}
+function interact(){
+ if(!running||quizOpen)return;
+ let nearest=-1,nd=1.15;
+ notes.forEach((n,i)=>{let d=Math.hypot(n.x-player.x,n.y-player.y);if(!n.got&&d<nd){nearest=i;nd=d}});
+ if(nearest>=0){openQuiz(nearest);return}
+ if(notes.every(n=>n.got)&&Math.hypot(19-player.x,15-player.y)<1.5){endGame(true);return}
+ showToast(notes.every(n=>n.got)?'Ищи выход в конце коридора':'Подойди ближе к тетради и нажми «Действие»');
+}
+function openQuiz(i){quizOpen=true;noteIndex=i;const q=questions[i];$('question').textContent=q.q;$('answers').innerHTML='';q.a.forEach((a,j)=>{const b=document.createElement('button');b.className='answer';b.textContent=a;b.onclick=()=>answer(j);$('answers').appendChild(b)});$('quiz').style.display='flex'}
+function answer(j){const q=questions[noteIndex];$('quiz').style.display='none';quizOpen=false;if(j===q.c){notes[noteIndex].got=true;$('notebooks').textContent=`ТЕТРАДИ: ${notes.filter(n=>n.got).length} / 5`;showToast('Верно! Тетрадь добавлена.')}else{enemy.alert=1;enemy.speed+=.18;showToast('Неправильно! Инзарцев А. В. ускорился.')}if(notes.every(n=>n.got)){$('objective').innerHTML='ЗАДАНИЕ<br>Все тетради собраны! Найди выход';showToast('Теперь найди выход в конце коридора!')}}
+function start(){ $('overlay').style.display='none';running=true;last=performance.now();requestAnimationFrame(loop);showToast('Найди первую тетрадь. Осматривай аудитории!')}
+function loop(t){if(!running)return;const dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+$('start').onclick=start;$('use').onclick=interact;
+$('run').addEventListener('pointerdown',e=>{e.preventDefault();$('run').dataset.down='1'});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('run').addEventListener(ev,()=> $('run').dataset.down='0'));
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space')interact()});
+addEventListener('keyup',e=>keys[e.code]=false);
+const stick=$('stick'),nub=$('nub');let stickId=null;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);joyFrom(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)joyFrom(e)});
+function joyFrom(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=39,mag=Math.min(max,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);const x=Math.cos(a)*mag,y=Math.sin(a)*mag;nub.style.transform=`translate(${x}px,${y}px)`;joy.x=x/max;joy.y=y/max}
+function resetJoy(){stickId=null;joy={x:0,y:0};nub.style.transform='translate(0,0)'}
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stick.addEventListener(ev,resetJoy));
+let lookLast=null;
+canvas.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.42){lookLast={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId)}});
+canvas.addEventListener('pointermove',e=>{if(lookLast&&lookLast.id===e.pointerId){const dx=e.clientX-lookLast.x;player.a+=dx*.006;lookLast.x=e.clientX;lookLast.y=e.clientY}});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,()=>lookLast=null));
+canvas.addEventListener('click',()=>{});
+draw();
+})();
+</script>
+</body></html>
