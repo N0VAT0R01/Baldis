@@ -148,7 +148,9 @@ function sprite(x,y,type){
   ctx.fillStyle='#b84b42';ctx.beginPath();ctx.moveTo(sx,y0+h*.47);ctx.lineTo(sx-w*.055,y0+h*.68);ctx.lineTo(sx+w*.055,y0+h*.68);ctx.closePath();ctx.fill();
   ctx.fillStyle='#f0e9dd';ctx.fillRect(sx-w*.17,y0+h*.22,w*.1,h*.05);ctx.fillRect(sx+w*.07,y0+h*.22,w*.1,h*.05);
   ctx.fillStyle='#171717';ctx.fillRect(sx-w*.12,y0+h*.23,w*.045,h*.05);ctx.fillRect(sx+w*.08,y0+h*.23,w*.045,h*.05);
-  ctx.fillStyle='#ddd';ctx.fillRect(x0+w*.24,y0+h*.62,w*.52,h*.08);\n  ctx.fillStyle='#f2c66d';ctx.fillRect(x0+w*.24,y0+h*.48,w*.52,h*.09);\n  ctx.fillStyle='#2a2115';ctx.font=`${Math.max(7,size*.055)}px Arial`;ctx.textAlign='center';ctx.fillText('ИНЗАРЦЕВ',sx,y0+h*.55);
+  ctx.fillStyle='#ddd';ctx.fillRect(x0+w*.24,y0+h*.62,w*.52,h*.08);
+  ctx.fillStyle='#f2c66d';ctx.fillRect(x0+w*.24,y0+h*.48,w*.52,h*.09);
+  ctx.fillStyle='#2a2115';ctx.font=`${Math.max(7,size*.055)}px Arial`;ctx.textAlign='center';ctx.fillText('ИНЗАРЦЕВ',sx,y0+h*.55);
   const tag='ИНЗАРЦЕВ А.В.';
   ctx.font=`bold ${Math.max(10,Math.floor(H*.018))}px Arial`;
   const tw=ctx.measureText(tag).width+14;
